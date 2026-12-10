@@ -271,7 +271,7 @@
                     <div class="vc-share-card vc-reconstructed-card">
                         <div class="vc-share-header">
                             <span class="badge badge-success" id="unlock-status-badge">Secret Unlocked!</span>
-                            <small style="color: #34D399; font-weight: 700;">Clean Original</small>
+                            <small id="unlock-status-sublabel" style="color: #34D399; font-weight: 700;">Clean Original</small>
                         </div>
                         <div class="vc-img-box">
                             <img id="img-unlock-result" src="" alt="Unlocked Result" class="vc-preview-img">
@@ -403,7 +403,7 @@
 <script>
 let lastUploadedFile = null;
 let lastGeneratedShare2Blob = null;
-let lastUsedPin = "1234";
+let lastUsedPin = "";
 let loadedShare1 = null;
 let loadedShare2 = null;
 let loadedOverlay = null;
@@ -471,7 +471,7 @@ async function handleVisualCryptoSplit(event) {
     const file = fileInput.files[0];
     const threshold = document.getElementById("vc-threshold").value;
     const pin = document.getElementById("vc-pin").value.trim();
-    lastUsedPin = pin || "1234";
+    lastUsedPin = pin;
     const btn = document.getElementById("vc-split-btn");
     const spinner = document.getElementById("vc-spinner");
 
@@ -642,9 +642,10 @@ async function handleVisualCryptoUnlock(event) {
         document.getElementById("img-unlock-result").src = data.unlocked;
         document.getElementById("unlock-pin-used-badge").textContent = "PIN Used: " + data.pin;
 
-        // Check if wrong pin test
-        const isWrong = (data.pin !== lastUsedPin && lastUsedPin !== "");
+        // Detect wrong PIN directly from whether the unlocked image is still pure scrambled noise
+        const isWrong = (typeof data.is_noise === "boolean") ? data.is_noise : false;
         const statusBadge = document.getElementById("unlock-status-badge");
+        const statusSublabel = document.getElementById("unlock-status-sublabel");
         const statusNote = document.getElementById("unlock-status-note");
 
         if (isWrong) {
@@ -653,6 +654,10 @@ async function handleVisualCryptoUnlock(event) {
             statusBadge.style.color = "#F87171";
             statusBadge.style.borderColor = "rgba(239, 68, 68, 0.5)";
             statusBadge.textContent = "Wrong PIN (Still Scrambled Noise)";
+            if (statusSublabel) {
+                statusSublabel.style.color = "#F87171";
+                statusSublabel.textContent = "Noise Output";
+            }
             statusNote.style.color = "#F87171";
             statusNote.textContent = "Security Verified: With the wrong PIN, the output remains 100% scrambled TV static noise!";
             if (toggleBtn) toggleBtn.style.display = "none";
@@ -662,6 +667,10 @@ async function handleVisualCryptoUnlock(event) {
             statusBadge.style.color = "";
             statusBadge.style.borderColor = "";
             statusBadge.textContent = "Secret Unlocked!";
+            if (statusSublabel) {
+                statusSublabel.style.color = "#34D399";
+                statusSublabel.textContent = "Clean Original";
+            }
             statusNote.style.color = "#6EE7B7";
             statusNote.textContent = "Success: Correct PIN unlocked the crisp original image — zero pixelation!";
         }

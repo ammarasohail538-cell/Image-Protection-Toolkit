@@ -792,6 +792,7 @@ def visual_crypto_unlock_pin():
     try:
         res = visual_crypto.unlock_share_with_pin(file.stream, pin)
         clean_img, share1_regen, dims, overlay_img = res[0], res[1], res[2], res[3]
+        is_noise = visual_crypto.is_scrambled_noise(clean_img)
         clean_uri = visual_crypto.image_to_base64_data_uri(clean_img)
         overlay_uri = visual_crypto.image_to_base64_data_uri(overlay_img)
         share1_uri = visual_crypto.image_to_base64_data_uri(share1_regen)
@@ -802,7 +803,8 @@ def visual_crypto_unlock_pin():
             optical_overlay=overlay_uri,
             share1_regenerated=share1_uri,
             dimensions=f"{dims[0]}x{dims[1]} px",
-            pin=pin
+            pin=pin,
+            is_noise=is_noise
         )
     except Exception:
         return jsonify(ok=False, message="Could not unlock share with PIN. Please verify it is a valid visual crypto share."), 400

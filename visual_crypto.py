@@ -95,6 +95,36 @@ def unlock_share_with_pin(share_input, pin: str):
 
     return unlocked_im, share1_im, (share2_im.width, share2_im.height), unlocked_im
 
+def is_scrambled_noise(pil_img) -> bool:
+    """
+    Detects whether a decoded visual-crypto output is pure uncorrelated white noise
+    (which happens when the wrong PIN is entered) versus a meaningful reconstructed image.
+    """
+    arr = np.asarray(pil_img.convert("RGB"), dtype=np.float32)
+    if arr.shape[0] < 4 or arr.shape[1] < 4:
+        return False
+
+    std_all = float(np.std(arr))
+    # Uniform random uint8 noise has std ~73.9; solid/flat regions have near-zero std
+    if std_all < 20.0:
+        return False
+
+    dx = np.diff(arr, axis=1)
+    dy = np.diff(arr, axis=0)
+    ratio_x = float(np.std(dx)) / std_all
+    ratio_y = float(np.std(dy)) / std_all
+
+    a1 = arr[:, :-1, :].ravel()
+    a2 = arr[:, 1:, :].ravel()
+    b1 = arr[:-1, :, :].ravel()
+    b2 = arr[1:, :, :].ravel()
+    corr_x = float(np.corrcoef(a1, a2)[0, 1]) if np.std(a1) > 1e-3 and np.std(a2) > 1e-3 else 1.0
+    corr_y = float(np.corrcoef(b1, b2)[0, 1]) if np.std(b1) > 1e-3 and np.std(b2) > 1e-3 else 1.0
+
+    # Pure XOR noise has adjacent diff ratio ~sqrt(2) (~1.414) and correlation ~0.0
+    return (abs(corr_x) < 0.20 and abs(corr_y) < 0.20) and (ratio_x > 1.20 and ratio_y > 1.20)
+
+
 def image_to_base64_data_uri(pil_img, format="PNG"):
     buf = io.BytesIO()
     pil_img.save(buf, format=format)
